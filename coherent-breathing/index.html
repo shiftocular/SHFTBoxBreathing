@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>4-6 Coherent Breathing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #14171B;
+    --shape: #25F3B5;
+    --shape-dim: #1AB386;
+    --accent: #25F3B5;
+    --text: #E8E6E0;
+    --label: #7A8087;
+    --track: #232830;
+    --count-color: #0A0F0D;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+
+  .scene {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 320px;
+    padding: 16px 16px 18px;
+  }
+
+  .stage {
+    position: relative;
+    width: 148px;
+    height: 148px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* faint outer boundary showing the max extent of the box */
+  .bound {
+    position: absolute;
+    width: 130px;
+    height: 130px;
+    border: 1px solid rgba(37, 243, 181, 0.18);
+    border-radius: 16px;
+  }
+
+  .shape {
+    position: absolute;
+    width: 43px;
+    height: 43px;
+    background: var(--shape);
+    border-radius: 14px;
+    transform: scale(1);
+    transition: transform var(--phase-duration, 4s) cubic-bezier(0.37, 0, 0.63, 1),
+                border-radius var(--phase-duration, 4s) cubic-bezier(0.37, 0, 0.63, 1),
+                background-color 1.2s ease;
+    will-change: transform, border-radius;
+  }
+
+  .shape.grown {
+    transform: scale(3);
+    border-radius: 8px;
+  }
+
+  .count {
+    position: absolute;
+    font-family: "JetBrains Mono", "SF Mono", "Courier New", monospace;
+    font-size: 25px;
+    font-weight: 700;
+    color: var(--count-color);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .labels {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .title {
+    font-family: "JetBrains Mono", "SF Mono", "Courier New", monospace;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+
+  .phase {
+    font-family: "JetBrains Mono", "SF Mono", "Courier New", monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--label);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+
+  .session {
+    font-family: "JetBrains Mono", "SF Mono", "Courier New", monospace;
+    font-size: 11px;
+    color: var(--label);
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    height: 14px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .session-select {
+    appearance: none;
+    border: 1px solid rgba(43, 196, 168, 0.4);
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    padding: 7px 12px;
+    border-radius: 0;
+    cursor: pointer;
+    max-width: 100px;
+  }
+
+  .session-select:hover {
+    background: rgba(43, 196, 168, 0.12);
+  }
+
+  .session-select option {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid rgba(43, 196, 168, 0.4);
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    padding: 7px 16px;
+    border-radius: 0;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn:hover {
+    background: rgba(43, 196, 168, 0.12);
+    border-color: rgba(43, 196, 168, 0.6);
+  }
+
+  .btn:active {
+    background: rgba(43, 196, 168, 0.2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .shape {
+      transition: transform 0.4s ease, border-radius 0.4s ease, background-color 0.4s ease;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="scene">
+  <div class="stage">
+    <div class="bound"></div>
+    <div class="shape" id="shape"></div>
+    <div class="count" id="count">4</div>
+  </div>
+
+  <div class="labels">
+    <div class="title">Coherent Breathing</div>
+    <div class="phase" id="phase">Inhale</div>
+    <div class="session" id="session"></div>
+  </div>
+
+  <div class="controls">
+    <select class="session-select" id="sessionLength">
+      <option value="0">No limit</option>
+      <option value="180">3 min</option>
+      <option value="300" selected>5 min</option>
+      <option value="600">10 min</option>
+      <option value="900">15 min</option>
+    </select>
+    <button class="btn" id="toggle">Start</button>
+    <button class="btn" id="reset">Reset</button>
+  </div>
+</div>
+
+<script>
+  /* 4-6 coherent breathing: inhale 4s, exhale 6s -- no holds at all */
+  var PHASES = [
+    { key: "inhale", label: "Inhale", grow: true,  seconds: 4 },
+    { key: "exhale", label: "Exhale", grow: false, seconds: 6 }
+  ];
+
+  var shapeEl = document.getElementById("shape");
+  var countEl = document.getElementById("count");
+  var phaseEl = document.getElementById("phase");
+  var sessionEl = document.getElementById("session");
+  var toggleBtn = document.getElementById("toggle");
+  var resetBtn = document.getElementById("reset");
+  var sessionSelect = document.getElementById("sessionLength");
+
+  var running = false;
+  var phaseIndex = 0;
+  var secondsLeft = PHASES[0].seconds;
+  var tickHandle = null;
+  var cycleCount = 0;
+  var sessionTotal = parseInt(sessionSelect.value, 10);
+  var sessionRemaining = sessionTotal;
+
+  function formatTime(totalSeconds) {
+    var m = Math.floor(totalSeconds / 60);
+    var s = totalSeconds % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function applyPhaseVisual(index) {
+    var phase = PHASES[index];
+    shapeEl.style.setProperty("--phase-duration", phase.seconds + "s");
+    if (phase.grow) {
+      shapeEl.classList.add("grown");
+    } else {
+      shapeEl.classList.remove("grown");
+    }
+    phaseEl.textContent = phase.label;
+    countEl.textContent = secondsLeft;
+  }
+
+  function setIdleVisual() {
+    shapeEl.classList.remove("grown");
+    shapeEl.style.setProperty("--phase-duration", PHASES[0].seconds + "s");
+    phaseEl.textContent = "Inhale";
+    countEl.textContent = PHASES[0].seconds;
+    sessionTotal = parseInt(sessionSelect.value, 10);
+    sessionRemaining = sessionTotal;
+    sessionEl.textContent = sessionTotal > 0 ? formatTime(sessionTotal) : "";
+  }
+
+  function tick() {
+    secondsLeft -= 1;
+    if (secondsLeft <= 0) {
+      phaseIndex = (phaseIndex + 1) % PHASES.length;
+      if (phaseIndex === 0) cycleCount += 1;
+      secondsLeft = PHASES[phaseIndex].seconds;
+      applyPhaseVisual(phaseIndex);
+    } else {
+      countEl.textContent = secondsLeft;
+    }
+
+    if (sessionTotal > 0) {
+      sessionRemaining -= 1;
+      if (sessionRemaining <= 0) {
+        finish();
+        return;
+      }
+      sessionEl.textContent = formatTime(sessionRemaining);
+    }
+  }
+
+  function finish() {
+    running = false;
+    if (tickHandle) clearInterval(tickHandle);
+    toggleBtn.textContent = "Start";
+    shapeEl.classList.remove("grown");
+    phaseEl.textContent = "Done";
+    countEl.textContent = "";
+    sessionEl.textContent = "";
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    toggleBtn.textContent = "Pause";
+    sessionSelect.disabled = true;
+    phaseIndex = 0;
+    cycleCount = 0;
+    secondsLeft = PHASES[0].seconds;
+    sessionTotal = parseInt(sessionSelect.value, 10);
+    sessionRemaining = sessionTotal;
+    applyPhaseVisual(phaseIndex);
+    sessionEl.textContent = sessionTotal > 0 ? formatTime(sessionTotal) : "";
+    tickHandle = setInterval(tick, 1000);
+  }
+
+  function pause() {
+    running = false;
+    toggleBtn.textContent = "Resume";
+    if (tickHandle) clearInterval(tickHandle);
+  }
+
+  function reset() {
+    running = false;
+    if (tickHandle) clearInterval(tickHandle);
+    phaseIndex = 0;
+    cycleCount = 0;
+    secondsLeft = PHASES[0].seconds;
+    toggleBtn.textContent = "Start";
+    sessionSelect.disabled = false;
+    setIdleVisual();
+  }
+
+  toggleBtn.addEventListener("click", function () {
+    if (running) {
+      pause();
+    } else {
+      start();
+    }
+  });
+
+  resetBtn.addEventListener("click", reset);
+
+  sessionSelect.addEventListener("change", function () {
+    if (!running) {
+      sessionTotal = parseInt(sessionSelect.value, 10);
+      sessionRemaining = sessionTotal;
+      sessionEl.textContent = sessionTotal > 0 ? formatTime(sessionTotal) : "";
+    }
+  });
+
+  setIdleVisual();
+</script>
+
+</body>
+</html>
